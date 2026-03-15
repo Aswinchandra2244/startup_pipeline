@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Delivery Pipeline</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #58a6ff;
+            --green: #3fb950;
+            --orange: #d29922;
+            --red: #f85149;
+            --purple: #bc8cff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        h2 { font-size: 1.5rem; margin: 2rem 0 1rem; color: var(--accent); }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; color: var(--purple); }
+        p, li { color: var(--muted); }
+        .subtitle { color: var(--muted); margin-bottom: 2rem; font-size: 1.1rem; }
+        .pipeline {
+            display: flex;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+        .phase-card {
+            flex: 1;
+            min-width: 140px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            position: relative;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .phase-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        .phase-card .number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            opacity: 0.3;
+        }
+        .phase-card .name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin: 0.25rem 0;
+        }
+        .phase-card .desc {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .phase-card .time {
+            font-size: 0.75rem;
+            color: var(--green);
+            margin-top: 0.5rem;
+        }
+        .arrow {
+            display: flex;
+            align-items: center;
+            color: var(--border);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        .detail-section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            display: none;
+        }
+        .detail-section.active { display: block; }
+        .detail-section ul {
+            padding-left: 1.5rem;
+            margin: 0.5rem 0;
+        }
+        .detail-section li {
+            margin: 0.4rem 0;
+            font-size: 0.95rem;
+        }
+        .gate {
+            background: #1a2332;
+            border-left: 3px solid var(--green);
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.9rem;
+        }
+        .gate strong { color: var(--green); }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+        th { background: #1c2128; color: var(--text); font-weight: 600; }
+        td { color: var(--muted); }
+        .principles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .principle {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        .principle .num {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .principle p {
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        code {
+            background: #1c2128;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--orange);
+        }
+        .trouble-row td:first-child { color: var(--red); font-weight: 500; }
+        .trouble-row td:last-child { color: var(--text); }
+        .nav {
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            z-index: 10;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.2s;
+        }
+        .nav a:hover { color: var(--accent); }
+        .bar-chart { margin: 1rem 0; }
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin: 0.3rem 0;
+            font-size: 0.85rem;
+        }
+        .bar-label { width: 80px; color: var(--muted); flex-shrink: 0; }
+        .bar {
+            height: 20px;
+            background: var(--accent);
+            border-radius: 3px;
+            opacity: 0.7;
+            margin-right: 0.5rem;
+        }
+        .bar-value { color: var(--muted); font-size: 0.8rem; }
+        footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="nav">
+    <a href="#pipeline">Pipeline</a>
+    <a href="#phases">Phase Details</a>
+    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#timing">Time Allocation</a>
+    <a href="#principles">Principles</a>
+</div>
+
+<h1>Project Delivery Pipeline</h1>
+<p class="subtitle">A structured framework for delivering automation, AI, and web projects. Click any phase to see details.</p>
+
+<h2 id="pipeline">The Pipeline</h2>
+
+<div class="pipeline">
+    <div class="phase-card" onclick="toggle('p1')">
+        <div class="number">1</div>
+        <div class="name">DISCOVER</div>
+        <div class="desc">Understand the problem</div>
+        <div class="time">1-3 days</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p2')">
+        <div class="number">2</div>
+        <div class="name">DEFINE</div>
+        <div class="desc">Scope &amp; agreement</div>
+        <div class="time">2-5 days</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p3')">
+        <div class="number">3</div>
+        <div class="name">DESIGN</div>
+        <div class="desc">Architecture &amp; prototype</div>
+        <div class="time">3-7 days</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p4')">
+        <div class="number">4</div>
+        <div class="name">BUILD</div>
+        <div class="desc">Sprint-based development</div>
+        <div class="time">1-6 weeks</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p5')">
+        <div class="number">5</div>
+        <div class="name">VALIDATE</div>
+        <div class="desc">Test &amp; client review</div>
+        <div class="time">3-7 days</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p6')">
+        <div class="number">6</div>
+        <div class="name">HANDOFF</div>
+        <div class="desc">Deploy &amp; document</div>
+        <div class="time">2-5 days</div>
+    </div>
+    <div class="arrow">&rarr;</div>
+    <div class="phase-card" onclick="toggle('p7')">
+        <div class="number">7</div>
+        <div class="name">GROW</div>
+        <div class="desc">Iterate &amp; maintain</div>
+        <div class="time">Ongoing</div>
+    </div>
+</div>
+
+<h2 id="phases">Phase Details</h2>
+
+<div class="detail-section" id="p1">
+    <h3>Phase 1: DISCOVER</h3>
+    <p>Understand what the client actually needs, not just what they say they want.</p>
+
+    <h3>Discovery Call Questions</h3>
+    <ul>
+        <li>What problem are you trying to solve?</li>
+        <li>What does success look like for you?</li>
+        <li>Who are the end users?</li>
+        <li>What's your timeline and budget range?</li>
+        <li>What tools/systems do you already use?</li>
+        <li>Have you tried solving this before? What happened?</li>
+        <li>Who makes the final decision on this project?</li>
+    </ul>
+
+    <h3>After the Call</h3>
+    <ul>
+        <li>Research their current systems/website/workflows</li>
+        <li>Identify similar projects you've done</li>
+        <li>Note technical risks or unknowns</li>
+        <li>Write a 1-page Discovery Summary</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> Client confirms "Yes, you understand our problem correctly."</div>
+</div>
+
+<div class="detail-section" id="p2">
+    <h3>Phase 2: DEFINE</h3>
+    <p>Lock down exactly what you're building, what it costs, and when it ships.</p>
+
+    <h3>Key Tasks</h3>
+    <ul>
+        <li>Break requirements into <strong>MVP</strong> (must-have) vs <strong>Phase 2</strong> (nice-to-have)</li>
+        <li>Estimate effort: S (&lt;1d), M (1-3d), L (3-5d), XL (1-2w)</li>
+        <li>Add 30% buffer to total estimate</li>
+        <li>Write the Project Proposal (scope, timeline, cost, payment terms)</li>
+        <li>Define what's NOT included explicitly</li>
+        <li>Set communication plan (channel, frequency, feedback window)</li>
+    </ul>
+
+    <h3>Payment Structure</h3>
+    <table>
+        <tr><th>Payment</th><th>Amount</th><th>When</th></tr>
+        <tr><td>Deposit</td><td>30%</td><td>On signing</td></tr>
+        <tr><td>Progress</td><td>40%</td><td>At MVP demo</td></tr>
+        <tr><td>Final</td><td>30%</td><td>At launch</td></tr>
+    </table>
+
+    <div class="gate"><strong>GATE:</strong> Client signs the proposal. No signature = no work starts.</div>
+</div>
+
+<div class="detail-section" id="p3">
+    <h3>Phase 3: DESIGN</h3>
+    <p>Plan the architecture and validate the approach before writing production code.</p>
+
+    <h3>By Project Type</h3>
+    <table>
+        <tr><th>Web Projects</th><th>Automation</th><th>AI Projects</th></tr>
+        <tr>
+            <td>Wireframes, page list, user flows, mobile plan</td>
+            <td>Workflow diagram, error handling plan, data mapping</td>
+            <td>Model selection, prompt plan, I/O format, fallbacks, cost estimate</td>
+        </tr>
+    </table>
+
+    <h3>Infrastructure Setup</h3>
+    <ul>
+        <li>Create private GitHub repo</li>
+        <li>Set up project structure / boilerplate</li>
+        <li>Configure <code>.env.example</code> (never commit real secrets)</li>
+        <li>Build proof of concept for risky/unfamiliar tech (time-box: 1-2 days)</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> Client approves the design. You're confident in the technical approach.</div>
+</div>
+
+<div class="detail-section" id="p4">
+    <h3>Phase 4: BUILD</h3>
+    <p>Build in small, demonstrable increments. Weekly sprints with client demos.</p>
+
+    <h3>Git Workflow</h3>
+    <table>
+        <tr><th>Branch</th><th>Purpose</th></tr>
+        <tr><td><code>main</code></td><td>Production-ready code only</td></tr>
+        <tr><td><code>dev</code></td><td>Integration branch</td></tr>
+        <tr><td><code>feature/xyz</code></td><td>One branch per feature</td></tr>
+    </table>
+
+    <h3>Code Quality Rules</h3>
+    <ul>
+        <li>Environment variables for ALL secrets and config</li>
+        <li>Handle errors gracefully &mdash; never crash silently</li>
+        <li>Comment the WHY, not the WHAT</li>
+        <li>Functions &lt; 50 lines</li>
+        <li>Test happy path AND failure path</li>
+        <li>Never hardcode URLs, keys, or env-specific values</li>
+    </ul>
+
+    <h3>Weekly Client Update</h3>
+    <ul>
+        <li>What was completed</li>
+        <li>Quick demo (recording or live)</li>
+        <li>What's next</li>
+        <li>Any blockers or decisions needed</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> All MVP features work. Complete end-to-end demo. No critical bugs.</div>
+</div>
+
+<div class="detail-section" id="p5">
+    <h3>Phase 5: VALIDATE</h3>
+    <p>Make sure it works for real users, not just on your machine.</p>
+
+    <h3>Your Testing</h3>
+    <ul>
+        <li>Every feature manually tested</li>
+        <li>Cross-browser: Chrome, Safari, Firefox</li>
+        <li>Mobile testing (if web app)</li>
+        <li>Bad/missing/unexpected input</li>
+        <li>Error scenarios (API down, garbage input)</li>
+        <li>Edge cases (empty states, long text, special chars)</li>
+    </ul>
+
+    <h3>Bug Priority</h3>
+    <table>
+        <tr><th>Priority</th><th>Type</th><th>Action</th></tr>
+        <tr><td style="color:#f85149">P0</td><td>Crash, data loss, security</td><td>Fix immediately</td></tr>
+        <tr><td style="color:#d29922">P1</td><td>Feature doesn't work</td><td>Fix before launch</td></tr>
+        <tr><td style="color:#58a6ff">P2</td><td>Cosmetic, typos</td><td>Fix if time allows</td></tr>
+        <tr><td style="color:#8b949e">P3</td><td>Enhancement requests</td><td>Log for Phase 2</td></tr>
+    </table>
+
+    <h3>Security Checklist</h3>
+    <ul>
+        <li>No secrets in code or git history</li>
+        <li>Auth works correctly</li>
+        <li>Input validation on all forms</li>
+        <li>HTTPS everywhere</li>
+        <li>CORS configured</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> Client says "Ready to go live." All P0 and P1 resolved.</div>
+</div>
+
+<div class="detail-section" id="p6">
+    <h3>Phase 6: HANDOFF</h3>
+    <p>Deploy to production and equip the client to use it independently.</p>
+
+    <h3>Deployment</h3>
+    <ul>
+        <li>Set up production environment</li>
+        <li>Configure domain + SSL</li>
+        <li>Set production env variables</li>
+        <li>Deploy and verify everything works</li>
+    </ul>
+
+    <h3>Monitoring</h3>
+    <ul>
+        <li>Uptime monitoring (UptimeRobot)</li>
+        <li>Error tracking (Sentry)</li>
+        <li>Database backups (if applicable)</li>
+    </ul>
+
+    <h3>Documentation</h3>
+    <ul>
+        <li>User guide (simple, with screenshots)</li>
+        <li>Admin access details (shared securely)</li>
+        <li>What's automated vs needs human input</li>
+        <li>Known limitations</li>
+        <li>30-min walkthrough call (recorded)</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> Client confirms "We're using it and it works." Final payment received.</div>
+</div>
+
+<div class="detail-section" id="p7">
+    <h3>Phase 7: GROW</h3>
+    <p>Maintain, improve, and expand based on real-world usage.</p>
+
+    <h3>Support Period (30 days typical)</h3>
+    <ul>
+        <li>Fix production bugs</li>
+        <li>Answer client questions</li>
+        <li>Minor tweaks and adjustments</li>
+    </ul>
+
+    <h3>Next Steps</h3>
+    <ul>
+        <li>Collect real user feedback</li>
+        <li>Review Phase 2 backlog</li>
+        <li>Propose Phase 2 scope and cost</li>
+        <li>Offer ongoing maintenance retainer</li>
+    </ul>
+
+    <div class="gate"><strong>GATE:</strong> Project handed off with maintenance agreement, or completed and closed.</div>
+</div>
+
+<h2 id="troubleshooting">When Things Go Wrong</h2>
+
+<table>
+    <tr><th>Problem</th><th>Solution</th></tr>
+    <tr class="trouble-row"><td>Client keeps changing requirements</td><td>Point to signed proposal. New requests = change order with new cost/timeline.</td></tr>
+    <tr class="trouble-row"><td>You're stuck on a technical problem</td><td>Time-box to 2 hours. Then: ask online, use AI, or pivot approach.</td></tr>
+    <tr class="trouble-row"><td>Client goes silent</td><td>3 follow-ups over 2 weeks. Then pause project with formal notice.</td></tr>
+    <tr class="trouble-row"><td>Project running over estimate</td><td>Communicate early. Propose: cut scope, extend timeline, or increase budget.</td></tr>
+    <tr class="trouble-row"><td>Client wants to skip testing</td><td>Refuse politely. "A bug in production costs 10x more to fix."</td></tr>
+    <tr class="trouble-row"><td>You made a mistake</td><td>Own it immediately. Fix it. Clients respect honesty.</td></tr>
+</table>
+
+<h2 id="timing">Time Allocation</h2>
+
+<div class="bar-chart">
+    <div class="bar-row"><span class="bar-label">Discover</span><div class="bar" style="width:50px"></div><span class="bar-value">5% &mdash; 1-3 days</span></div>
+    <div class="bar-row"><span class="bar-label">Define</span><div class="bar" style="width:100px"></div><span class="bar-value">10% &mdash; 2-5 days</span></div>
+    <div class="bar-row"><span class="bar-label">Design</span><div class="bar" style="width:150px"></div><span class="bar-value">15% &mdash; 3-7 days</span></div>
+    <div class="bar-row"><span class="bar-label">Build</span><div class="bar" style="width:400px"></div><span class="bar-value">40% &mdash; 1-6 weeks</span></div>
+    <div class="bar-row"><span class="bar-label">Validate</span><div class="bar" style="width:150px"></div><span class="bar-value">15% &mdash; 3-7 days</span></div>
+    <div class="bar-row"><span class="bar-label">Handoff</span><div class="bar" style="width:100px"></div><span class="bar-value">10% &mdash; 2-5 days</span></div>
+    <div class="bar-row"><span class="bar-label">Grow</span><div class="bar" style="width:50px"></div><span class="bar-value">5% &mdash; ongoing</span></div>
+</div>
+
+<p style="margin-top:1rem; font-size: 0.9rem;"><strong>Rule of thumb:</strong> If Build is 4 weeks, total project is ~7-8 weeks end-to-end.</p>
+
+<h2 id="principles">Core Principles</h2>
+
+<div class="principles">
+    <div class="principle">
+        <div class="num">#1</div>
+        <p>Never start building before the client signs off on scope. Scope creep is the #1 project killer.</p>
+    </div>
+    <div class="principle">
+        <div class="num">#2</div>
+        <p>Working software over perfect software. Ship an MVP, iterate based on feedback.</p>
+    </div>
+    <div class="principle">
+        <div class="num">#3</div>
+        <p>Document decisions, not just code. Future-you will thank present-you.</p>
+    </div>
+    <div class="principle">
+        <div class="num">#4</div>
+        <p>Test with real users, not assumptions. A 15-minute demo saves weeks of rework.</p>
+    </div>
+    <div class="principle">
+        <div class="num">#5</div>
+        <p>One source of truth per project. The checklist is law.</p>
+    </div>
+</div>
+
+<footer>
+    Project Delivery Pipeline &mdash; Built for solo tech founders who ship.
+    <br>See the full docs on <a href="https://github.com" style="color: var(--accent);">GitHub</a>.
+</footer>
+
+<script>
+function toggle(id) {
+    const el = document.getElementById(id);
+    const all = document.querySelectorAll('.detail-section');
+    all.forEach(s => { if (s.id !== id) s.classList.remove('active'); });
+    el.classList.toggle('active');
+    if (el.classList.contains('active')) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+</script>
+
+</body>
+</html>
